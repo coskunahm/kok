@@ -1,8 +1,3 @@
 data
-data_deneme
-test
-test_gpt
-tools
-*.md
-.env
-node_modules
+.DS_Store
+*.log
