@@ -1,0 +1,56 @@
+:root { --kok:#023a68; --kok2:#0b5a96; --acik:#eef4fa; --vurgu:#e0a526; --metin:#1c2733; --soluk:#5d6b7d; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:80px; }
+body { margin:0; font:16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--metin); background:#fff; }
+.kap { max-width:1060px; margin:0 auto; padding:0 20px; }
+.ust { position:sticky; top:0; z-index:2; background:#fffffff5; border-bottom:1px solid #e2e8f0; }
+.ust .kap { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:70px; }
+.ust img { height:56px; display:block; }
+.ust nav { display:flex; gap:1.25rem; overflow-x:auto; white-space:nowrap; }
+.ust nav a { color:var(--kok); text-decoration:none; font-size:.92rem; padding:.5rem 0; }
+.kahraman { background:linear-gradient(135deg, var(--kok), var(--kok2)); color:#fff; padding:5rem 0 4rem; }
+.ustbaslik { text-transform:none; font-size:.9rem; opacity:.8; margin:0 0 .75rem; }
+h1 { font-size:clamp(2rem, 5vw, 3.3rem); line-height:1.15; margin:0 0 1.25rem; max-width:18ch; }
+h2 { font-size:1.7rem; color:var(--kok); margin:0 0 1.5rem; }
+h3 { margin:0 0 .4rem; color:var(--kok); font-size:1.08rem; }
+.buyuk { font-size:1.12rem; max-width:62ch; white-space:pre-line; }
+.dar { max-width:760px; }
+.simdi { display:inline-block; margin-top:1rem; border-left:4px solid var(--vurgu); background:#ffffff1a; padding:.7rem 1.1rem; border-radius:0 8px 8px 0; }
+.simdi:empty { display:none; }
+.bolum { padding:4rem 0; }
+.bolum.acik { background:var(--acik); }
+.bolum.koyu { background:var(--kok); color:#fff; }
+.bolum.koyu h2 { color:#fff; }
+blockquote { margin:0 0 1.5rem; font-size:clamp(1.35rem, 3vw, 1.9rem); line-height:1.35; color:var(--kok2); border-left:5px solid var(--vurgu); padding-left:1.25rem; max-width:30ch; }
+.uclu { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); margin-top:2rem; }
+.uclu article { background:var(--acik); border-radius:12px; padding:1.4rem; }
+.uclu p { margin:0; color:var(--soluk); }
+.boyutlar { list-style:none; counter-reset:b; margin:0; padding:0; display:grid; gap:.85rem; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); }
+.boyutlar li { counter-increment:b; background:#ffffff14; border:1px solid #ffffff26; border-radius:12px; padding:1.1rem; }
+.boyutlar li::before { content:counter(b); display:block; font-size:1.8rem; font-weight:700; color:var(--vurgu); line-height:1.2; }
+.fazlar { display:grid; gap:1rem; grid-template-columns:repeat(4, 1fr); }
+.faz { border:1px solid #dbe4ee; border-top:5px solid #c3d2e2; border-radius:12px; padding:1.2rem; }
+.faz.etkin { border-color:var(--kok2); border-top-color:var(--vurgu); box-shadow:0 14px 30px -18px #023a6880; }
+.faz ul { padding-left:1.1rem; margin:.75rem 0 0; font-size:.92rem; color:var(--soluk); }
+.faz p { margin:.4rem 0 0; font-size:.95rem; }
+.rozet { display:inline-block; font-size:.75rem; background:var(--acik); color:var(--kok); border-radius:99px; padding:.1rem .6rem; margin-bottom:.5rem; }
+.etkin .rozet { background:var(--vurgu); color:#2b1f00; }
+.haber { display:grid; grid-template-columns:150px 1fr; gap:1.25rem; background:#fff; border-radius:12px; padding:1.3rem; margin-bottom:.85rem; }
+.haber time { color:var(--kok2); font-weight:600; font-size:.92rem; }
+.haber p { margin:0; white-space:pre-line; }
+details { border-bottom:1px solid #e2e8f0; padding:1rem 0; }
+summary { cursor:pointer; font-weight:600; color:var(--kok); }
+details p { margin:.6rem 0 0; white-space:pre-line; }
+footer { background:var(--acik); padding:2rem 0; font-size:.9rem; color:var(--soluk); }
+footer .kap { display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; }
+footer a { color:var(--kok); }
+@media (max-width:900px) { .fazlar { grid-template-columns:repeat(2, 1fr); } }
+@media (max-width:640px) {
+  .ust .kap { flex-direction:column; gap:0; padding-top:.5rem; }
+  .ust nav { max-width:100%; }
+  html { scroll-padding-top:120px; }
+  .kahraman { padding:3rem 0 2.5rem; }
+  .bolum { padding:2.75rem 0; }
+  .fazlar, .haber { grid-template-columns:1fr; }
+  .haber { gap:.35rem; }
+}
