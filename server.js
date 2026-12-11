@@ -52,6 +52,19 @@ if (fs.existsSync(STATE)) {
   fs.writeFileSync(path.join(DATA, 'ilk_girisler.txt'), girisler.join('\n') + '\n', { mode: 0o600 });
 }
 
+// Giriş ID'lerini dağıtım ayarından yenile (yalnızca SHA-256 özetleri). Aynı ayar bir kez uygulanır;
+// sonradan portaldan yapılan ID değişiklikleri korunur.
+const ID_AYARI = { admin: process.env.ID_OZET_ADMIN, ekip: process.env.ID_OZET_EKIP };
+const ID_SURUMU = ozet(`${ID_AYARI.admin || ''}|${ID_AYARI.ekip || ''}`);
+if ((ID_AYARI.admin || ID_AYARI.ekip) && S.idSurumu !== ID_SURUMU) {
+  for (const [rol, h] of Object.entries(ID_AYARI)) {
+    const u = h && S.uyeler.find((x) => x.rol === rol);
+    if (u) Object.assign(u, { kimlik: h, aktif: true });
+  }
+  S.idSurumu = ID_SURUMU;
+  kaydet();
+}
+
 // Tanıtım sayfası sonradan eklendi: var olan veriye dokunmadan eksik bölümleri tamamla.
 if (!S.vitrin) { Object.assign(S, vitrinVerisi()); kaydet(); }
 
