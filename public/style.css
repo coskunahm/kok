@@ -47,3 +47,10 @@ dialog { border:1px solid var(--cizgi); border-radius:10px; width:min(480px, 94v
 dialog::backdrop { background:#0006; }
 .eylemler { display:flex; gap:.5rem; justify-content:flex-end; flex-wrap:wrap; }
 @media (max-width:640px) { .cubuk-satiri { grid-template-columns:1fr; gap:.2rem; } }
+.arama { display:flex; gap:.5rem; margin-bottom:.6rem; }
+.suzgec { display:flex; gap:.5rem; flex-wrap:wrap; }
+.sonuc { border-top:1px solid var(--cizgi); padding:.7rem 0; overflow-wrap:anywhere; }
+.sonuc p { margin:.3rem 0 0; }
+mark { background:#fde68a; color:inherit; border-radius:2px; }
+summary { cursor:pointer; color:var(--soluk); }
+details[open] summary { margin-bottom:.8rem; }

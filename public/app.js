@@ -174,6 +174,7 @@ const EKRAN = {
       kart('Sayfadaki fazlar', liste(V.vitrinFazlari, (x) => satir(`${x.ad} (${x.donem})`, x.ozet, duzenle('vitrinFazlari', x)), 'Kayıt yok.'), ekle('vitrinFazlari', 'Faz ekle')),
     ];
   },
+  arama: () => aramaEkrani(),
   katilim() {
     const alan = el('div', {}, bos('Yükleniyor…'));
     const oran = (t, d) => d ? Math.round(t / d * 100) : 0;
@@ -203,6 +204,75 @@ function kimlikGoster(ad, kimlik, kendi) {
   d.addEventListener('close', dene(async () => { if (kendi) girisEkrani('Yeni ID ile tekrar girin.'); else await yukle(); }));
 }
 
+// ---- Akıllı arama (yalnız admin) ----
+const sorgu = { q: '', kaynak: '', masa: '', yon: '', sirala: '' };
+
+// Eşleşen yerleri <mark> ile gösterir. Karşılaştırma Türkçe karakter ayrımı yapmaz.
+const HARF = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+const sade = (s) => [...s].map((h) => { const k = h.toLocaleLowerCase('tr-TR'); return HARF[k] || k[0]; }).join('');
+function vurgula(metin, terimler) {
+  const harfler = [...metin], duz = sade(metin), isaret = new Array(harfler.length).fill(false);
+  for (const t of terimler) {
+    for (let i = duz.indexOf(t); i >= 0 && t; i = duz.indexOf(t, i + 1)) {
+      if (i === 0 || !/[a-z0-9]/.test(duz[i - 1])) isaret.fill(true, i, i + t.length);
+    }
+  }
+  const parcalar = [];
+  for (let i = 0, j; i < harfler.length; i = j) {
+    for (j = i + 1; j < harfler.length && isaret[j] === isaret[i]; j++);
+    const p = harfler.slice(i, j).join('');
+    parcalar.push(isaret[i] ? el('mark', {}, p) : p);
+  }
+  return parcalar;
+}
+
+function sonucKarti(k, terimler) {
+  const bilgi = [k.kaynak, k.masa && 'Masa ' + k.masa, k.tema, k.yon && k.yon + ' yan', k.oy != null && k.oy + ' oy', k.kod && 'Bulgu: ' + k.kod].filter(Boolean).join(' · ');
+  const parcalar = k.metin.split(' || ');
+  return el('article', { class: 'sonuc' }, el('div', {}, el('strong', {}, vurgula(k.baslik, terimler)), ' ', k.ilk5 && etiket('Masada ilk 5', 'iyi')),
+    el('div', { class: 'soluk' }, bilgi), parcalar.map((p) => el('p', {}, vurgula(p, terimler))));
+}
+
+function aramaEkrani() {
+  const sonucAlani = el('div', {}), durum = el('p', { class: 'soluk' }, 'Yükleniyor…');
+  const girdi = el('input', { type: 'search', value: sorgu.q, placeholder: 'Örn. rotasyon, iç eğitmen, "usta çırak"', 'aria-label': 'Aranacak sözcük', maxlength: 200 });
+  const secim = (ad, bosAd) => el('select', { class: 'kisa', 'aria-label': bosAd, onchange: (e) => { sorgu[ad] = e.target.value; calistir(); } }, el('option', { value: '' }, bosAd));
+  const doldur = (s, ad, degerler, yaz = (d) => d) => {
+    s.replaceChildren(s.firstChild, ...degerler.map((d) => el('option', { value: d }, yaz(d))));
+    s.value = sorgu[ad];
+  };
+  const kaynak = secim('kaynak', 'Tüm kaynaklar'), masa = secim('masa', 'Tüm masalar'), yon = secim('yon', 'Güçlü ve zayıf'), sirala = secim('sirala', 'En ilgili önce');
+  doldur(yon, 'yon', ['Güçlü', 'Zayıf'], (d) => 'Yalnız ' + d.toLocaleLowerCase('tr-TR'));
+  doldur(sirala, 'sirala', ['oy'], () => 'En çok oy önce');
+
+  const calistir = dene(async () => {
+    const c = await api('admin/arama?' + new URLSearchParams(sorgu));
+    doldur(kaynak, 'kaynak', c.kaynaklar, (d) => c.dagilim[d] ? `${d} (${c.dagilim[d]})` : d);
+    doldur(masa, 'masa', c.masalar, (d) => 'Masa ' + d);
+    const aktif = sorgu.q.trim() || sorgu.kaynak || sorgu.masa || sorgu.yon;
+    durum.textContent = !c.kurulu ? 'Arama verisi henüz yüklenmedi. Aşağıdan arama paketini yükleyin.'
+      : !aktif ? `${c.kayitSayisi} kayıt aranabilir · veri tarihi ${new Date(c.olusturma).toLocaleDateString('tr-TR')}`
+      : !c.toplam ? 'Sonuç bulunamadı.'
+      : `${c.toplam} sonuç${c.toplam > c.sonuclar.length ? `, ilk ${c.sonuclar.length} gösteriliyor` : ''}${c.kismi ? ' · sözcüklerin hepsini birden içeren kayıt yok, kısmi eşleşmeler' : ''}`;
+    sonucAlani.replaceChildren(...c.sonuclar.map((k) => sonucKarti(k, c.vurgu)));
+  });
+
+  const dosya = el('input', { type: 'file', accept: '.json', required: true });
+  const yukleme = el('details', { class: 'kart' }, el('summary', {}, 'Arama verisini yükle veya sil'),
+    el('form', { onsubmit: dene(async (e) => {
+      e.preventDefault();
+      let paket;
+      try { paket = JSON.parse(await dosya.files[0].text()); } catch { throw new Error('Dosya okunamadı.'); }
+      const r = await api('admin/arama', 'POST', paket);
+      alert(r.kayit + ' kayıt yüklendi.'); calistir();
+    }) }, el('label', {}, 'Arama paketi (KOK_Arama_Paketi_….json). Eski verinin yerine geçer.', dosya), el('button', {}, 'Yükle'), ' ',
+    el('button', { type: 'button', class: 'tehlike', onclick: dene(async () => { if (confirm('Arama verisi sunucudan silinsin mi?')) { await api('admin/arama', 'DELETE'); calistir(); } }) }, 'Veriyi sil')));
+
+  const form = el('form', { class: 'arama', onsubmit: (e) => { e.preventDefault(); sorgu.q = girdi.value; sorgu.kaynak = ''; calistir(); } }, girdi, el('button', {}, 'Ara'));
+  calistir();
+  return [kart('Akıllı arama', form, el('div', { class: 'suzgec' }, kaynak, masa, yon, sirala), durum, sonucAlani), yukleme];
+}
+
 function belgeFormu() {
   const ad = el('input', { required: true, maxlength: 160 }), ac = el('input', { maxlength: 300 }), dosya = el('input', { type: 'file', required: true });
   const kitle = el('select', {}, el('option', { value: 'admin' }, 'Yalnız proje adminleri'), el('option', { value: 'ekip' }, 'Adminler ve çekirdek ekip'));
@@ -217,7 +287,7 @@ function belgeFormu() {
 }
 
 const SEKMELER = [['genel', 'Genel bakış'], ['plan', 'Zaman planı'], ['toplantilar', 'Toplantılar'], ['gorevler', 'Görevler'], ['belgeler', 'Belgeler'], ['ekip', 'Ekip']];
-const ADMIN_SEKMELER = [['katilim', 'Anket katılımı'], ['iletisim', 'Tanıtım sayfası'], ['yonetim', 'Hakediş ve riskler'], ['uyeler', 'Üyeler ve erişim'], ['kayitlar', 'Erişim kayıtları']];
+const ADMIN_SEKMELER = [['arama', 'Akıllı arama'], ['katilim', 'Anket katılımı'], ['iletisim', 'Tanıtım sayfası'], ['yonetim', 'Hakediş ve riskler'], ['uyeler', 'Üyeler ve erişim'], ['kayitlar', 'Erişim kayıtları']];
 
 function ciz() {
   const sekmeler = adminMi() ? [...SEKMELER, ...ADMIN_SEKMELER] : SEKMELER;

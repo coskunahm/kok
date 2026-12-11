@@ -57,6 +57,16 @@ async function istek(yol, { cerez, yontem = 'GET', govde, baslik = true } = {}) 
   bekle('ekip kendi görevini günceller', (await istek(`/api/gorev/${e.gorevler[0].no}/durum`, { cerez: ekip, yontem: 'POST', govde: { durum: 'Tamamlandı' } })).kod === 200);
   bekle('özel başlıksız istek reddedilir', (await istek('/api/admin/riskler', { cerez: admin, yontem: 'POST', govde: {}, baslik: false })).kod === 403);
   bekle('hatalı kayıt reddedilir', (await istek('/api/admin/riskler', { cerez: admin, yontem: 'POST', govde: { baslik: 'x', duzey: 'yok' } })).kod === 400);
+  const paket = { surum: 1, olusturma: '2026-01-01T00:00', kayitlar: [{ kaynak: 'Bildirge', baslik: 'Eğitim', metin: 'İç eğitmenler yetiştirilmeli', masa: '1A' }] };
+  bekle('ekip arama verisi yükleyemez', (await istek('/api/admin/arama', { cerez: ekip, yontem: 'POST', govde: paket })).kod === 403);
+  bekle('bozuk paket reddedilir', (await istek('/api/admin/arama', { cerez: admin, yontem: 'POST', govde: { surum: 1 } })).kod === 400);
+  bekle('admin arama verisi yükler', (await istek('/api/admin/arama', { cerez: admin, yontem: 'POST', govde: paket })).kod === 200);
+  const bul = await istek('/api/admin/arama?q=egitmen', { cerez: admin });
+  bekle('Türkçe karakter ve ek farkı gözetilmez', bul.j.toplam === 1);
+  bekle('ekip arama yapamaz', (await istek('/api/admin/arama?q=egitmen', { cerez: ekip })).kod === 403);
+  bekle('oturumsuz arama yok', (await istek('/api/admin/arama?q=egitmen')).kod === 401);
+  bekle('ekip verisinde arama kaydı yok', !JSON.stringify((await istek('/api/veri', { cerez: ekip })).j).includes('eğitmenler'));
+
   bekle('geçerli kayıt eklenir', (await istek('/api/admin/riskler', { cerez: admin, yontem: 'POST', govde: { baslik: 'x', duzey: 'Orta' } })).kod === 200);
   bekle('bağlı fazı silemez', (await istek('/api/admin/fazlar/' + a.fazlar[0].no, { cerez: admin, yontem: 'DELETE' })).kod === 400);
   bekle('dosya yolu dışına çıkılamaz', (await istek('/..%2fserver.js', { cerez: admin })).kod === 404);

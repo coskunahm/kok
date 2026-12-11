@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { ornekVeri } = require('./ornek');
 const { vitrinVerisi } = require('./vitrin');
 const { katilim } = require('./lime');
+const { ara, paketDenetle } = require('./arama');
 
 const PORT = Number(process.env.PORT || 4100);
 // Yayın ayarları (varsayılanlar yerel kullanım içindir; sunucuda ortam değişkeniyle açılır).
@@ -21,6 +22,8 @@ const STATE = path.join(DATA, 'state.json');
 const LOG = path.join(DATA, 'erisim.log');
 const OTURUM_MS = 8 * 3600 * 1000;
 const MAX_BELGE = 20 * 1024 * 1024;
+const ARAMA = path.join(DATA, 'arama.json'); // akıllı arama verisi (yalnız adminler)
+const MAX_PAKET = 8 * 1024 * 1024;
 // Alt adreste yayın (ör. BASE_PATH=/proje). Boş bırakılırsa kökten çalışır.
 const TABAN = (process.env.BASE_PATH || '').replace(/\/+$/, '');
 const COOKIE_YOLU = TABAN || '/';
@@ -344,6 +347,27 @@ async function isle(req, res) {
     fs.rmSync(path.join(DOSYA, b.yol), { force: true });
     kaydet(); logla(ben.no, 'belge sildi', b.ad);
     return yanit(res, 200, { tamam: true });
+  }
+
+  // Akıllı arama: bu yolların tamamı yukarıdaki admin denetiminin arkasındadır.
+  if (kol === 'arama' && !no) {
+    if (req.method === 'GET') {
+      const p = new URL(req.url, 'http://localhost').searchParams;
+      return yanit(res, 200, ara(ARAMA, Object.fromEntries(p)));
+    }
+    if (req.method === 'POST') {
+      const g = await govde(req, MAX_PAKET);
+      if (!paketDenetle(g)) throw new Hata(400, 'Dosya arama paketi biçiminde değil.');
+      fs.writeFileSync(ARAMA + '.tmp', JSON.stringify(g), { mode: 0o600 });
+      fs.renameSync(ARAMA + '.tmp', ARAMA);
+      logla(ben.no, 'arama verisi yükledi', `${g.kayitlar.length} kayıt`);
+      return yanit(res, 200, { tamam: true, kayit: g.kayitlar.length });
+    }
+    if (req.method === 'DELETE') {
+      fs.rmSync(ARAMA, { force: true }); logla(ben.no, 'arama verisini sildi');
+      return yanit(res, 200, { tamam: true });
+    }
+    throw new Hata(404, 'Bulunamadı.');
   }
 
   if (kol === 'katilim' && req.method === 'GET' && !no) return yanit(res, 200, await katilimGetir());

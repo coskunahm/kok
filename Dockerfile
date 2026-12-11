@@ -1,6 +1,6 @@
 FROM node:20-alpine
 WORKDIR /app
-COPY server.js ornek.js vitrin.js lime.js ./
+COPY server.js ornek.js vitrin.js lime.js arama.js ./
 COPY public ./public
 ENV HOST=0.0.0.0 PORT=3000 BASE_PATH=/proje DATA_DIR=/data \
     ALLOWED_HOSTS=kok.ahmetcoskun.net SECURE_COOKIE=1 TRUST_PROXY=1
