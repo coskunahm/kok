@@ -229,6 +229,8 @@ const STATIK = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/j
   '/kok-logo.png': ['kok-logo.png', 'image/png'],
   '/kok-logo-disi.png': ['kok-logo-disi.png', 'image/png'], '/kok-logo-erkek.png': ['kok-logo-erkek.png', 'image/png'] };
 
+for (const n of ['acilis', 'grup', 'oylama', 'postit']) STATIK['/foto/' + n + '.jpg'] = ['foto/' + n + '.jpg', 'image/jpeg'];
+
 async function isle(req, res) {
   const host = (req.headers.host || '').split(':')[0];
   if (!IZINLI.includes(host.toLowerCase())) throw new Hata(403, 'Bu adresten erişim yok.');

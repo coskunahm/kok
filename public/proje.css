@@ -42,6 +42,13 @@ blockquote { margin:0 0 1.5rem; font-size:clamp(1.35rem, 3vw, 1.9rem); line-heig
 .haber { display:grid; grid-template-columns:150px 1fr; gap:1.25rem; background:#fff; border-radius:12px; padding:1.3rem; margin-bottom:.85rem; }
 .haber time { color:var(--kok2); font-weight:600; font-size:.92rem; }
 .haber p { margin:0; white-space:pre-line; }
+.galeri { display:grid; gap:.85rem; grid-template-columns:repeat(3, 1fr); margin:0 0 2rem; }
+.galeri figure { margin:0; background:#fff; border-radius:12px; overflow:hidden; }
+.galeri img { width:100%; height:210px; object-fit:cover; display:block; }
+.galeri .buyukfoto { grid-column:1 / -1; }
+.galeri .buyukfoto img { height:auto; max-height:440px; }
+.galeri figcaption { padding:.55rem .85rem; font-size:.88rem; color:var(--soluk); }
+@media (max-width:640px) { .galeri { grid-template-columns:1fr; } .galeri img { height:auto; } }
 details { border-bottom:1px solid #e2e8f0; padding:1rem 0; }
 summary { cursor:pointer; font-weight:600; color:var(--kok); }
 details p { margin:.6rem 0 0; white-space:pre-line; }
